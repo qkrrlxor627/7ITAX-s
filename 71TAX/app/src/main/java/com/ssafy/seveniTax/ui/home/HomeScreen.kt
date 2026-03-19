@@ -11,9 +11,9 @@ import androidx.navigation.NavController
 import com.ssafy.seveniTax.ui.theme.*
 
 @Composable
-fun HomeScreen(navController: NavController) {
+fun HomeScreen(navController: NavController, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(Background),
         contentAlignment = Alignment.Center
