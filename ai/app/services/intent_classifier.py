@@ -64,7 +64,7 @@ class IntentClassifier:
     구현: numpy 기반 직접 구현 (의존성 최소화)
     """
 
-    CONFIDENCE_THRESHOLD = 0.7
+    CONFIDENCE_THRESHOLD = 0.5
 
     def __init__(self, intents_path: str, embedding_service: EmbeddingService) -> None:
         self.intents_path = intents_path
