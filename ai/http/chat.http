@@ -22,6 +22,16 @@ Content-Type: application/json
 
 ###
 
+### [EXPENSE_CLASSIFICATION] 접대비 한도 질문
+POST {{baseUrl}}/chat/
+Content-Type: application/json
+
+{
+  "message": "1인 사업자인데 접대비 한도가 얼마야?"
+}
+
+###
+
 ### [CONCEPT_EXPLANATION] 세무 개념 설명
 POST {{baseUrl}}/chat/
 Content-Type: application/json
