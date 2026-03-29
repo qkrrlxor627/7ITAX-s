@@ -69,6 +69,16 @@ public class ExportController {
         return exportIncomeTax(userId, year);
     }
 
+    @GetMapping("/vat/pdf")
+    public ResponseEntity<byte[]> exportVatPdf(
+            @AuthenticationPrincipal Long userId,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false, defaultValue = "1") Integer half) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        byte[] pdfBytes = excelExportService.generateVatPdf(userId, targetYear, half);
+        return pdfResponse(pdfBytes, "부가세_" + targetYear + "_" + half + "기.pdf");
+    }
+
     @GetMapping("/income-tax/pdf")
     public ResponseEntity<byte[]> exportIncomeTaxPdf(
             @AuthenticationPrincipal Long userId,
@@ -87,7 +97,8 @@ public class ExportController {
 
     private String buildContentDisposition(String filename) {
         String encoded = java.net.URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-        return "attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + encoded;
+        String asciiName = filename.replaceAll("[^\\x20-\\x7E]", "_");
+        return "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + encoded;
     }
 
     private ResponseEntity<byte[]> pdfResponse(byte[] bytes, String filename) {

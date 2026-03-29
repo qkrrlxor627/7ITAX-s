@@ -17,11 +17,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExcelExportService {
 
     private final VatExcelExporter vatExcelExporter;
+    private final VatPdfExporter vatPdfExporter;
     private final IncomeTaxExcelExporter incomeTaxExcelExporter;
     private final SimpleLedgerPdfExporter simpleLedgerPdfExporter;
 
     public byte[] exportVatExcel(Long userId, int year, int half) {
         return vatExcelExporter.export(userId, year, half);
+    }
+
+    public byte[] generateVatPdf(Long userId, int year, int half) {
+        return vatPdfExporter.export(userId, year, half);
     }
 
     public byte[] exportIncomeTaxExcel(Long userId, int year) {
