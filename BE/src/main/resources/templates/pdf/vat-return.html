@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+        body {
+            font-family: 'NanumGothic', sans-serif;
+            font-size: 10pt;
+            line-height: 1.4;
+            color: #000;
+        }
+        h1 {
+            text-align: center;
+            font-size: 16pt;
+            margin-bottom: 4px;
+        }
+        h3 {
+            font-size: 12pt;
+            margin-top: 20px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 4px;
+        }
+        .sub-header {
+            text-align: center;
+            font-size: 9pt;
+            color: #555;
+            margin-bottom: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 4px 8px;
+        }
+        th {
+            background-color: #e8e8e8;
+            text-align: center;
+            font-weight: bold;
+        }
+        td.label {
+            background-color: #f5f5f5;
+            width: 30%;
+            font-weight: bold;
+        }
+        td.value {
+            text-align: right;
+            width: 20%;
+        }
+        .right { text-align: right; }
+        .center { text-align: center; }
+        .highlight {
+            font-weight: bold;
+            background-color: #f0f4ff;
+        }
+        .disclaimer {
+            margin-top: 20px;
+            padding: 8px;
+            border: 1px solid #999;
+            font-size: 8pt;
+            color: #555;
+            text-align: center;
+        }
+        .legal {
+            margin-top: 12px;
+            font-size: 7pt;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+<h1>부가가치세 확정신고서</h1>
+<p class="sub-header" th:text="${periodLabel} + ' | 7iTAX Simulation'">-</p>
+
+<h3>납세자 정보</h3>
+<table>
+    <tr>
+        <td class="label">상호</td>
+        <td th:text="${businessName}">-</td>
+        <td class="label">사업자등록번호</td>
+        <td th:text="${regNumber}">-</td>
+    </tr>
+    <tr>
+        <td class="label">성명</td>
+        <td th:text="${userName}">-</td>
+        <td class="label">사업장 소재지</td>
+        <td th:text="${address}">-</td>
+    </tr>
+    <tr>
+        <td class="label">업태/종목</td>
+        <td th:text="${businessType}">-</td>
+        <td class="label">과세기간</td>
+        <td th:text="${periodLabel}">-</td>
+    </tr>
+</table>
+
+<h3>매출세액</h3>
+<table>
+    <thead>
+        <tr>
+            <th style="width:40%;">구분</th>
+            <th style="width:15%;">건수</th>
+            <th style="width:25%;">공급가액</th>
+            <th style="width:20%;">세액</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>세금계산서 발급분 (카드매출)</td>
+            <td class="right" th:text="${salesCount}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(salesAmount, 0, 'COMMA')} + ' 원'">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(salesVat, 0, 'COMMA')} + ' 원'">0</td>
+        </tr>
+        <tr class="highlight">
+            <td class="label">매출 합계</td>
+            <td class="right" th:text="${salesCount}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(salesAmount, 0, 'COMMA')} + ' 원'">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(salesVat, 0, 'COMMA')} + ' 원'">0</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>매입세액</h3>
+<table>
+    <thead>
+        <tr>
+            <th style="width:40%;">구분</th>
+            <th style="width:15%;">건수</th>
+            <th style="width:25%;">공급가액</th>
+            <th style="width:20%;">세액</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>일반매입</td>
+            <td class="right" th:text="${purchaseCount}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(purchaseAmount, 0, 'COMMA')} + ' 원'">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(purchaseVat, 0, 'COMMA')} + ' 원'">0</td>
+        </tr>
+        <tr>
+            <td>고정자산매입</td>
+            <td class="right" th:text="${assetCount}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(assetAmount, 0, 'COMMA')} + ' 원'">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(assetVat, 0, 'COMMA')} + ' 원'">0</td>
+        </tr>
+        <tr class="highlight">
+            <td class="label">매입 합계</td>
+            <td class="right" th:text="${purchaseCount + assetCount}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(totalPurchaseAmount, 0, 'COMMA')} + ' 원'">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(totalPurchaseVat, 0, 'COMMA')} + ' 원'">0</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>납부세액 계산</h3>
+<table>
+    <tr>
+        <td class="label">매출세액</td>
+        <td class="value" th:text="${#numbers.formatInteger(salesVat, 0, 'COMMA')} + ' 원'">0</td>
+        <td class="label">매입세액</td>
+        <td class="value" th:text="${#numbers.formatInteger(totalPurchaseVat, 0, 'COMMA')} + ' 원'">0</td>
+    </tr>
+    <tr>
+        <td class="label">납부세액 (매출 - 매입)</td>
+        <td class="value" th:text="${#numbers.formatInteger(vatPayable, 0, 'COMMA')} + ' 원'">0</td>
+        <td class="label">예정신고 기납부세액</td>
+        <td class="value" th:text="${#numbers.formatInteger(preliminaryPaid, 0, 'COMMA')} + ' 원'">0</td>
+    </tr>
+    <tr class="highlight">
+        <td class="label" colspan="3">차가감 납부할 세액 (환급받을 세액)</td>
+        <td class="value" th:text="${#numbers.formatInteger(finalVat, 0, 'COMMA')} + ' 원'">0</td>
+    </tr>
+</table>
+
+<p class="legal">
+    ※ 근거: 부가가치세법 §48, §49 확정신고와 납부<br/>
+    ※ 신고기한: <span th:text="${half == 1 ? '7월 25일' : '다음해 1월 25일'}">-</span><br/>
+    ※ 불공제 매입세액(비영업용 소형승용차, 접대비 등)은 매입세액에서 제외됩니다.
+</p>
+
+<div class="disclaimer">
+    본 문서는 7iTAX 시뮬레이션 환경에서 생성되었으며, 실제 납세증빙으로 사용할 수 없습니다.
+</div>
+
+</body>
+</html>
