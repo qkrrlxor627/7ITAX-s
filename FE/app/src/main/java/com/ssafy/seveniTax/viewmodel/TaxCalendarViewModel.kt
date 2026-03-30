@@ -3,6 +3,7 @@ package com.ssafy.seveniTax.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ssafy.seveniTax.data.model.tax.TaxDeadline
+import com.ssafy.seveniTax.data.repository.BookEntryRepository
 import com.ssafy.seveniTax.data.repository.TaxRepository
 import com.ssafy.seveniTax.util.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,7 @@ enum class TaxType {
 @HiltViewModel
 class TaxCalendarViewModel @Inject constructor(
     private val taxRepository: TaxRepository,
+    private val bookEntryRepository: BookEntryRepository,
     private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
@@ -132,14 +134,69 @@ class TaxCalendarViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = taxRepository.getEstimation(null)
-                if (response.isSuccessful && response.body()?.status == "success") {
-                    response.body()?.data?.let { data ->
+                val code = response.code()
+                val body = response.body()
+                android.util.Log.d("TaxCalendarVM", "▶ loadTaxEstimation: HTTP $code | status=${body?.status}")
+                if (response.isSuccessful && body?.status == "success") {
+                    body.data?.let { data ->
                         _estimatedVat.value = data.estimatedVat
                         _estimatedIncomeTax.value = data.estimatedIncomeTax
                         _estimatedLocalTax.value = data.estimatedLocalTax
+                        android.util.Log.d("TaxCalendarVM", "  VAT=${data.estimatedVat} Income=${data.estimatedIncomeTax} Local=${data.estimatedLocalTax}")
                     }
+                } else {
+                    val errorBody = response.errorBody()?.string()
+                    android.util.Log.e("TaxCalendarVM", "  실패: HTTP $code | $errorBody")
+                    // API 실패 시 자체 계산 fallback
+                    calculateEstimationFallback()
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                android.util.Log.e("TaxCalendarVM", "  에러: ${e.message}")
+                calculateEstimationFallback()
+            }
+        }
+    }
+
+    private fun calculateEstimationFallback() {
+        viewModelScope.launch {
+            try {
+                val response = bookEntryRepository.getEntries(confirmed = null, page = 0, size = 500)
+                if (response.isSuccessful && response.body()?.status == "success") {
+                    val entries = response.body()?.data?.content ?: emptyList()
+                    val year = LocalDate.now().year
+                    val yearEntries = entries.filter {
+                        try { LocalDate.parse(it.entryDate).year == year } catch (_: Exception) { false }
+                    }
+                    val confirmedEntries = yearEntries.filter { it.confirmed }
+
+                    // 부가세: 매출세액(INCOME의 vatAmount) - 매입세액(공제 가능한 EXPENSE의 vatAmount)
+                    val salesVat = confirmedEntries
+                        .filter { it.entryType == "INCOME" }
+                        .sumOf { it.vatAmount }
+                    val purchaseVat = confirmedEntries
+                        .filter { it.entryType == "EXPENSE" && it.isBusinessExpense && it.isVatDeductible }
+                        .sumOf { it.vatAmount }
+                    _estimatedVat.value = (salesVat - purchaseVat).coerceAtLeast(0)
+
+                    // 종소세: 과세표준별 세율
+                    val totalIncome = confirmedEntries.filter { it.entryType == "INCOME" }.sumOf { it.incomeAmount }
+                    val totalExpense = confirmedEntries.filter { it.entryType == "EXPENSE" && it.isBusinessExpense }.sumOf { it.expenseAmount }
+                    val taxable = (totalIncome - totalExpense).coerceAtLeast(0)
+                    _estimatedIncomeTax.value = when {
+                        taxable <= 14_000_000 -> (taxable * 0.06).toLong()
+                        taxable <= 50_000_000 -> (taxable * 0.15 - 1_260_000).toLong()
+                        taxable <= 88_000_000 -> (taxable * 0.24 - 5_760_000).toLong()
+                        else -> (taxable * 0.35 - 15_440_000).toLong()
+                    }
+
+                    // 지방세: 종소세의 10%
+                    _estimatedLocalTax.value = _estimatedIncomeTax.value / 10
+
+                    android.util.Log.d("TaxCalendarVM", "  fallback 계산: salesVat=$salesVat purchaseVat=$purchaseVat VAT=${_estimatedVat.value} Income=${_estimatedIncomeTax.value} Local=${_estimatedLocalTax.value}")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("TaxCalendarVM", "  fallback 에러: ${e.message}")
+            }
         }
     }
 
