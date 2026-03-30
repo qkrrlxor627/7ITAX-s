@@ -100,7 +100,11 @@ async def init_services() -> None:
         else None
     )
 
-    backend_client = BackendClient(settings)
+    if settings.backend_api_key:
+        backend_client = BackendClient(settings)
+    else:
+        backend_client = None
+        logger.warning("BACKEND_API_KEY 미설정 — BackendClient 비활성")
 
     _chat_service = ChatService(
         settings=settings,
