@@ -130,13 +130,14 @@ class TaxCalendarViewModel @Inject constructor(
         applyReminderSettings()
     }
 
-    private fun loadTaxEstimation() {
+    private fun loadTaxEstimation(retryCount: Int = 0) {
         viewModelScope.launch {
             try {
+                if (retryCount > 0) kotlinx.coroutines.delay(2000L)
                 val response = taxRepository.getEstimation(null)
                 val code = response.code()
                 val body = response.body()
-                android.util.Log.d("TaxCalendarVM", "▶ loadTaxEstimation: HTTP $code | status=${body?.status}")
+                android.util.Log.d("TaxCalendarVM", "▶ loadTaxEstimation(retry=$retryCount): HTTP $code | status=${body?.status}")
                 if (response.isSuccessful && body?.status == "success") {
                     body.data?.let { data ->
                         _estimatedVat.value = data.estimatedVat
@@ -144,15 +145,21 @@ class TaxCalendarViewModel @Inject constructor(
                         _estimatedLocalTax.value = data.estimatedLocalTax
                         android.util.Log.d("TaxCalendarVM", "  VAT=${data.estimatedVat} Income=${data.estimatedIncomeTax} Local=${data.estimatedLocalTax}")
                     }
+                } else if ((code == 401 || code == 403) && retryCount < 2) {
+                    android.util.Log.w("TaxCalendarVM", "  인증 실패 → ${retryCount + 1}차 재시도")
+                    loadTaxEstimation(retryCount + 1)
                 } else {
                     val errorBody = response.errorBody()?.string()
                     android.util.Log.e("TaxCalendarVM", "  실패: HTTP $code | $errorBody")
-                    // API 실패 시 자체 계산 fallback
                     calculateEstimationFallback()
                 }
             } catch (e: Exception) {
                 android.util.Log.e("TaxCalendarVM", "  에러: ${e.message}")
-                calculateEstimationFallback()
+                if (retryCount < 2) {
+                    loadTaxEstimation(retryCount + 1)
+                } else {
+                    calculateEstimationFallback()
+                }
             }
         }
     }
