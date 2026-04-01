@@ -2,14 +2,29 @@ package com.ssafy.seveniTax.data.repository
 
 import com.ssafy.seveniTax.data.model.card.*
 import com.ssafy.seveniTax.data.model.common.ApiResponse
+import com.ssafy.seveniTax.data.model.sms.OtpSendResponse
+import com.ssafy.seveniTax.data.model.sms.OtpVerifyRequest
+import com.ssafy.seveniTax.data.model.sms.OtpVerifyResponse
 import com.ssafy.seveniTax.data.remote.CardApi
+import com.ssafy.seveniTax.data.remote.SmsApi
 import org.json.JSONObject
 import retrofit2.Response
 import javax.inject.Inject
 
 class CardRepositoryImpl @Inject constructor(
-    private val cardApi: CardApi
+    private val cardApi: CardApi,
+    private val smsApi: SmsApi
 ) : CardRepository {
+
+    override suspend fun sendOtp(): ApiResponse<OtpSendResponse> {
+        val response = smsApi.sendOtp()
+        return response.body() ?: throw Exception(extractErrorMessage(response, "인증번호 발송에 실패했습니다."))
+    }
+
+    override suspend fun verifyOtp(otpCode: String): ApiResponse<OtpVerifyResponse> {
+        val response = smsApi.verifyOtp(OtpVerifyRequest(otpCode))
+        return response.body() ?: throw Exception(extractErrorMessage(response, "인증번호 확인에 실패했습니다."))
+    }
 
     override suspend fun createCard(request: CardCreateRequest): ApiResponse<CardResponse> {
         val response = cardApi.createCard(request)

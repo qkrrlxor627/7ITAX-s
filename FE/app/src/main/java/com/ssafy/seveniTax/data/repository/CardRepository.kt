@@ -2,8 +2,12 @@ package com.ssafy.seveniTax.data.repository
 
 import com.ssafy.seveniTax.data.model.card.*
 import com.ssafy.seveniTax.data.model.common.ApiResponse
+import com.ssafy.seveniTax.data.model.sms.OtpSendResponse
+import com.ssafy.seveniTax.data.model.sms.OtpVerifyResponse
 
 interface CardRepository {
+    suspend fun sendOtp(): ApiResponse<OtpSendResponse>
+    suspend fun verifyOtp(otpCode: String): ApiResponse<OtpVerifyResponse>
     suspend fun createCard(request: CardCreateRequest): ApiResponse<CardResponse>
     suspend fun activateCard(cardId: String, request: CardActivateRequest): ApiResponse<CardActivateResponse>
     suspend fun setCardPurpose(cardId: String, request: CardPurposeRequest): ApiResponse<CardPurposeResponse>
