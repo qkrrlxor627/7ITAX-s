@@ -9,6 +9,7 @@ import com.ssafy.tax7i.global.exception.ErrorCode;
 import io.hypersistence.tsid.TSID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,9 @@ public class SmsOtpService {
     private static final int OTP_SEND_TTL_MINUTES = 60;
     private static final int MAX_OTP_ATTEMPTS = 5;
     private static final int MAX_OTP_SENDS_PER_HOUR = 5;
+
+    @Value("${otp.bypass-code:}")
+    private String bypassCode;
 
     private final RedisTemplate<String, String> redisTemplate;
     private final SmsSender smsSender;
@@ -87,19 +91,25 @@ public class SmsOtpService {
             }
         }
 
-        String otpKey = OTP_PREFIX + userId;
-        String storedOtp = redisTemplate.opsForValue().get(otpKey);
-        if (storedOtp == null) {
-            throw new BusinessException(ErrorCode.OTP_EXPIRED);
+        boolean bypassed = bypassCode != null && !bypassCode.isBlank() &&
+                bypassCode.equals(otpCode);
+
+        if (!bypassed) {
+            String otpKey = OTP_PREFIX + userId;
+            String storedOtp = redisTemplate.opsForValue().get(otpKey);
+            if (storedOtp == null) {
+                throw new BusinessException(ErrorCode.OTP_EXPIRED);
+            }
+
+            if (!storedOtp.equals(otpCode)) {
+                redisTemplate.opsForValue().increment(attemptsKey);
+                redisTemplate.expire(attemptsKey, OTP_TTL_MINUTES, TimeUnit.MINUTES);
+                throw new BusinessException(ErrorCode.OTP_INVALID);
+            }
+
+            redisTemplate.delete(otpKey);
         }
 
-        if (!storedOtp.equals(otpCode)) {
-            redisTemplate.opsForValue().increment(attemptsKey);
-            redisTemplate.expire(attemptsKey, OTP_TTL_MINUTES, TimeUnit.MINUTES);
-            throw new BusinessException(ErrorCode.OTP_INVALID);
-        }
-
-        redisTemplate.delete(otpKey);
         redisTemplate.delete(attemptsKey);
 
         String token = TSID.fast().toString();
