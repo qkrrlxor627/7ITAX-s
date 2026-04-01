@@ -22,6 +22,12 @@ public class SsafyFinanceClient {
     private final SsafyFinanceProperties properties;
     private final SsafyFinanceHeaderBuilder headerBuilder;
 
+    public SsafyDemandDepositListResponse getDemandDepositProducts() {
+        SsafyCommonHeader header = headerBuilder.buildWithoutUserKey("inquireDemandDepositList");
+        SsafyDemandDepositListRequest request = new SsafyDemandDepositListRequest(header);
+        return post("/demandDeposit/inquireDemandDepositList", request, SsafyDemandDepositListResponse.class);
+    }
+
     public SsafyCreateAccountResponse createAccount(String userKey, String accountTypeUniqueNo) {
         SsafyCommonHeader header = headerBuilder.build("createDemandDepositAccount", userKey);
         SsafyCreateAccountRequest request = new SsafyCreateAccountRequest(header, accountTypeUniqueNo);

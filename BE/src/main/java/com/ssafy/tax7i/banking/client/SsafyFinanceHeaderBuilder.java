@@ -20,6 +20,10 @@ public class SsafyFinanceHeaderBuilder {
 
     private final SsafyFinanceProperties properties;
 
+    public SsafyCommonHeader buildWithoutUserKey(String apiName) {
+        return build(apiName, null);
+    }
+
     public SsafyCommonHeader build(String apiName, String userKey) {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         String date = now.format(DATE_FMT);

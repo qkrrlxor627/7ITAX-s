@@ -8,6 +8,7 @@ import com.ssafy.tax7i.banking.client.dto.SsafyCreditCardProductListResponse;
 import com.ssafy.tax7i.banking.client.SsafyFinanceClient;
 import com.ssafy.tax7i.banking.client.dto.SsafyAccountListResponse;
 import com.ssafy.tax7i.banking.client.dto.SsafyCreateAccountResponse;
+import com.ssafy.tax7i.banking.client.dto.SsafyDemandDepositListResponse;
 import com.ssafy.tax7i.card.entity.Card;
 import com.ssafy.tax7i.card.entity.CardType;
 import com.ssafy.tax7i.card.repository.CardRepository;
@@ -24,8 +25,6 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class CardDataInitializer implements CommandLineRunner {
-
-    private static final String DEFAULT_ACCOUNT_TYPE = "001-1-c7a14e921c7a44";
 
     private final UserRepository userRepository;
     private final CardRepository cardRepository;
@@ -79,7 +78,13 @@ public class CardDataInitializer implements CommandLineRunner {
                 String withdrawalAccountNo;
                 if (accountList.rec() == null || accountList.rec().isEmpty()) {
                     log.info("[CardDataInitializer] 유저 {}의 계좌가 없어 수시입출금 계좌를 생성합니다.", user.getId());
-                    SsafyCreateAccountResponse accountResponse = ssafyFinanceClient.createAccount(userKey, DEFAULT_ACCOUNT_TYPE);
+                    SsafyDemandDepositListResponse depositProducts = ssafyFinanceClient.getDemandDepositProducts();
+                    if (depositProducts.rec() == null || depositProducts.rec().isEmpty()) {
+                        log.error("[CardDataInitializer] 수시입출금 상품이 없습니다. 계좌 생성을 건너뜁니다.");
+                        continue;
+                    }
+                    String accountTypeUniqueNo = depositProducts.rec().get(0).accountTypeUniqueNo();
+                    SsafyCreateAccountResponse accountResponse = ssafyFinanceClient.createAccount(userKey, accountTypeUniqueNo);
                     if (accountResponse.rec() == null) {
                         log.error("[CardDataInitializer] 유저 {} 계좌 생성 응답이 비어있습니다.", user.getId());
                         continue;

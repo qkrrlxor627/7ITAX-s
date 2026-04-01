@@ -1,7 +1,9 @@
 package com.ssafy.tax7i.banking.client.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record SsafyCommonHeader(
         @JsonProperty("apiName") String apiName,
         @JsonProperty("transmissionDate") String transmissionDate,
