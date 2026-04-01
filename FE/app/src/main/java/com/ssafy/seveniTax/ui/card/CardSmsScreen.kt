@@ -28,11 +28,6 @@ fun CardSmsScreen(navController: NavController, viewModel: CardViewModel) {
     var smsCode by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
 
-    // 화면 진입 시 OTP 발송
-    LaunchedEffect(Unit) {
-        viewModel.sendOtp()
-    }
-
     // 등록 성공 시 완료 화면 이동
     LaunchedEffect(uiState.registerComplete) {
         if (uiState.registerComplete && submitted) {
@@ -67,13 +62,6 @@ fun CardSmsScreen(navController: NavController, viewModel: CardViewModel) {
     }
     var remainingSeconds by remember { mutableIntStateOf(180) }
     val focusRequester = remember { FocusRequester() }
-
-    // OTP 발송 성공 시 서버가 준 만료 시간으로 타이머 세팅
-    LaunchedEffect(uiState.otpSent, uiState.otpExpiresInSeconds) {
-        if (uiState.otpSent) {
-            remainingSeconds = uiState.otpExpiresInSeconds
-        }
-    }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -118,10 +106,7 @@ fun CardSmsScreen(navController: NavController, viewModel: CardViewModel) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (uiState.maskedPhone.isNotEmpty())
-                    "${uiState.maskedPhone}(으)로 인증번호를 보냈어요"
-                else
-                    "카드 명의자 휴대폰으로 인증번호를 보냈어요",
+                text = "카드 명의자 휴대폰으로 인증번호를 보냈어요",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )
@@ -140,7 +125,7 @@ fun CardSmsScreen(navController: NavController, viewModel: CardViewModel) {
                             smsCode = code
                             if (code.length == 6 && !submitted) {
                                 submitted = true
-                                viewModel.verifyOtp(code)
+                                viewModel.completeRegistration()
                             }
                         }
                     },

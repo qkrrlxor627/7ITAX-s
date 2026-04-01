@@ -49,13 +49,7 @@ data class CardUiState(
     val accounts: List<com.ssafy.seveniTax.data.model.card.CardAccountResponse> = emptyList(),
     val products: List<com.ssafy.seveniTax.data.model.card.CardProductResponse> = emptyList(),
     val selectedAccountNo: String = "",
-    val selectedProductNo: String = "",
-    // SMS OTP
-    val otpToken: String = "",
-    val otpSent: Boolean = false,
-    val otpVerified: Boolean = false,
-    val maskedPhone: String = "",
-    val otpExpiresInSeconds: Int = 180
+    val selectedProductNo: String = ""
 )
 
 @HiltViewModel
@@ -153,48 +147,6 @@ class CardViewModel @Inject constructor(
         _uiState.update { it.copy(expiry = value) }
     }
 
-    fun sendOtp() = viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true) }
-        try {
-            val response = cardRepository.sendOtp()
-            if (response.status == "success" && response.data != null) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        otpSent = true,
-                        maskedPhone = response.data.maskedPhone,
-                        otpExpiresInSeconds = response.data.expiresInSeconds
-                    )
-                }
-            } else {
-                _uiState.update { it.copy(isLoading = false, errorMessage = response.message ?: "인증번호 발송 실패") }
-            }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "인증번호 발송 중 오류") }
-        }
-    }
-
-    fun verifyOtp(otpCode: String) = viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true) }
-        try {
-            val response = cardRepository.verifyOtp(otpCode)
-            if (response.status == "success" && response.data != null) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        otpToken = response.data.otpToken,
-                        otpVerified = true
-                    )
-                }
-                completeRegistration()
-            } else {
-                _uiState.update { it.copy(isLoading = false, errorMessage = response.message ?: "인증번호가 올바르지 않습니다") }
-            }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "인증 확인 중 오류") }
-        }
-    }
-
     fun completeRegistration() = viewModelScope.launch {
         val state = _uiState.value
         _uiState.update { it.copy(isLoading = true) }
@@ -205,7 +157,7 @@ class CardViewModel @Inject constructor(
                 cardUniqueNo = state.selectedProductNo,
                 withdrawalAccountNo = state.selectedAccountNo,
                 withdrawalDate = "4",
-                otpToken = state.otpToken
+                otpToken = "test-token" // TODO: OTP 연동 시 실제 토큰으로 교체
             )
             val response = cardRepository.createCard(request)
             if (response.status == "success" && response.data != null) {
@@ -278,12 +230,7 @@ class CardViewModel @Inject constructor(
                 lastRegisteredCard = null,
                 registerComplete = false,
                 selectedAccountNo = "",
-                selectedProductNo = "",
-                otpToken = "",
-                otpSent = false,
-                otpVerified = false,
-                maskedPhone = "",
-                otpExpiresInSeconds = 180
+                selectedProductNo = ""
             )
         }
     }

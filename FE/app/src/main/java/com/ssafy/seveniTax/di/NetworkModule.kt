@@ -41,9 +41,6 @@ object NetworkModule {
     fun provideCardApi(retrofit: Retrofit): CardApi = retrofit.create(CardApi::class.java)
 
     @Provides @Singleton
-    fun provideSmsApi(retrofit: Retrofit): SmsApi = retrofit.create(SmsApi::class.java)
-
-    @Provides @Singleton
     fun provideBookEntryApi(retrofit: Retrofit): BookEntryApi = retrofit.create(BookEntryApi::class.java)
 
     @Provides @Singleton
