@@ -69,6 +69,9 @@ fcm:
   enabled: ${FCM_ENABLED:false}
   service-account-path: ${FCM_SERVICE_ACCOUNT_PATH:}
 
+otp:
+  bypass-code: ${OTP_BYPASS_CODE:}
+
 solapi:
   api-key: ${SOLAPI_API_KEY}
   api-secret: ${SOLAPI_API_SECRET}
