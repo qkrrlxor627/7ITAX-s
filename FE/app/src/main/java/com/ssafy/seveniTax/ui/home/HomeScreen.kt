@@ -182,7 +182,7 @@ fun HomeScreen(
                     }
 
                     // ❹ 한눈에 보기 (수입/비용 + 예상 세금 바)
-                    SummaryCard(totalIncome, totalExpense, nearest, fmt, navController)
+                    SummaryCard(totalIncome, totalExpense, yearIncome, yearExpense, summary?.byMonth, nearest, fmt, navController)
 
                     // ❺ 다가오는 신고 일정 (가까운 2개)
                     SectionCard("다가오는 신고 일정", "전체 보기", { navController.navigate(Route.TaxCalendar.path) }) {
@@ -218,7 +218,13 @@ fun HomeScreen(
 
 // ── 한눈에 보기 (수입/비용 + 예상 세금 바) ──
 @Composable
-private fun SummaryCard(income: Long, expense: Long, nearest: com.ssafy.seveniTax.data.model.tax.TaxDeadline?, fmt: java.text.NumberFormat, navController: NavController) {
+private fun SummaryCard(
+    income: Long, expense: Long,
+    yearIncome: Long, yearExpense: Long,
+    byMonth: List<com.ssafy.seveniTax.data.model.book.MonthSummary>?,
+    nearest: com.ssafy.seveniTax.data.model.tax.TaxDeadline?,
+    fmt: java.text.NumberFormat, navController: NavController
+) {
     SectionCard("한눈에 보기", "상세", { navController.navigate(Route.TaxReport.path) }) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f).background(IncomeBg, RoundedCornerShape(16.dp)).padding(14.dp)) {
@@ -234,15 +240,30 @@ private fun SummaryCard(income: Long, expense: Long, nearest: com.ssafy.seveniTa
         }
 
         if (nearest != null) {
-            val taxable = (income - expense).coerceAtLeast(0)
-            val estimatedVat = (income / 10 - expense / 10).coerceAtLeast(0)
+            val isVat = nearest.taxName.contains("부가")
+
+            // 부가가치세: 과세기간(1기 1~6월, 2기 7~12월) 전체 합산
+            // 종합소득세: 연간 전체
+            val now = java.time.LocalDate.now()
+            val periodIncome: Long
+            val periodExpense: Long
+            if (isVat && byMonth != null) {
+                val range = if (now.monthValue <= 6) 1..6 else 7..12
+                periodIncome = byMonth.filter { it.month in range }.sumOf { it.income }
+                periodExpense = byMonth.filter { it.month in range }.sumOf { it.expense }
+            } else {
+                periodIncome = yearIncome
+                periodExpense = yearExpense
+            }
+
+            val taxable = (periodIncome - periodExpense).coerceAtLeast(0)
+            val estimatedVat = (periodIncome / 10 - periodExpense / 10).coerceAtLeast(0)
             val estimatedIncome = when {
                 taxable <= 14_000_000 -> (taxable * 0.06).toLong()
                 taxable <= 50_000_000 -> (taxable * 0.15 - 1_260_000).toLong()
                 taxable <= 88_000_000 -> (taxable * 0.24 - 5_760_000).toLong()
                 else -> (taxable * 0.35 - 15_440_000).toLong()
             }
-            val isVat = nearest.taxName.contains("부가")
             val estimatedTax = if (isVat) estimatedVat else estimatedIncome
             val taxLabel = if (isVat) "예상 부가가치세" else "예상 종합소득세"
 
