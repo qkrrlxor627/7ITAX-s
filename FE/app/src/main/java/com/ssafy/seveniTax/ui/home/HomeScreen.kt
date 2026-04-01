@@ -241,6 +241,7 @@ private fun SummaryCard(
 
         if (nearest != null) {
             val isVat = nearest.taxName.contains("부가")
+            val isIncomeTax = nearest.taxName.contains("종합소득") || nearest.taxName.contains("소득세")
 
             // 부가가치세: 과세기간(1기 1~6월, 2기 7~12월) 전체 합산
             // 종합소득세: 연간 전체
@@ -264,6 +265,7 @@ private fun SummaryCard(
                 taxable <= 88_000_000 -> (taxable * 0.24 - 5_760_000).toLong()
                 else -> (taxable * 0.35 - 15_440_000).toLong()
             }
+            val estimatedLocalTax = (estimatedIncome * 0.1).toLong()
             val estimatedTax = if (isVat) estimatedVat else estimatedIncome
             val taxLabel = if (isVat) "예상 부가가치세" else "예상 종합소득세"
 
@@ -284,6 +286,22 @@ private fun SummaryCard(
                     }
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFCACACA))
+            }
+
+            // 종합소득세가 nearest이면 지방소득세(10%)도 표시
+            if (isIncomeTax) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().background(TaxBarBg, RoundedCornerShape(16.dp)).clickable { navController.navigate(Route.TaxCalendar.path) }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("예상 지방소득세", fontSize = 12.sp, color = TextSecondary)
+                        Spacer(Modifier.height(2.dp))
+                        Text("${fmt.format(estimatedLocalTax)}원", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFCACACA))
+                }
             }
         }
     }
