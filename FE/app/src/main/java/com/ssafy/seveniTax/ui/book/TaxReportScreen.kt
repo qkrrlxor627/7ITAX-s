@@ -101,6 +101,12 @@ fun TaxReportScreen(navController: NavController, bookEntryViewModel: BookEntryV
             }
         }
 
+        // summary 데이터 로드
+        LaunchedEffect(selectedYear) {
+            bookEntryViewModel?.ensureSummaryLoaded(selectedYear)
+        }
+        val summaryState = bookEntryViewModel?.summary?.collectAsState()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()

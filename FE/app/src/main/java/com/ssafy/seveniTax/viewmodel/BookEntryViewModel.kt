@@ -486,21 +486,40 @@ class BookEntryViewModel @Inject constructor(
             .sortedByDescending { it.second }
     }
 
-    // ── 리포트용: 특정 년/월 기준 조회 ──
+    // ── 리포트용: summary API 기반 조회 ──
 
-    private fun getEntriesFor(year: Int, month: Int): List<BookEntryResponse> {
-        return _entries.value.filter {
+    private val _summaryCache = mutableMapOf<Int, BookEntrySummaryResponse>()
+
+    private fun getSummaryForYear(year: Int): BookEntrySummaryResponse? {
+        val current = _summary.value
+        if (current != null && current.year == year) return current
+        return _summaryCache[year]
+    }
+
+    fun ensureSummaryLoaded(year: Int) {
+        if (getSummaryForYear(year) != null) return
+        viewModelScope.launch {
             try {
-                val date = java.time.LocalDate.parse(it.entryDate)
-                date.year == year && date.monthValue == month
-            } catch (_: Exception) { false }
+                val response = bookEntryRepository.getSummary(year)
+                val body = response.body()
+                if (response.isSuccessful && body?.status == "success" && body.data != null) {
+                    _summaryCache[year] = body.data
+                    if (year == java.time.LocalDate.now().year) _summary.value = body.data
+                }
+            } catch (_: Exception) {}
         }
     }
 
-    fun getIncomeFor(year: Int, month: Int): Long = getEntriesFor(year, month).filter { it.entryType == "INCOME" }.sumOf { it.incomeAmount }
-    fun getExpenseFor(year: Int, month: Int): Long = getEntriesFor(year, month).filter { it.entryType == "EXPENSE" }.sumOf { it.expenseAmount }
+    fun getIncomeFor(year: Int, month: Int): Long {
+        return getSummaryForYear(year)?.byMonth?.find { it.month == month }?.income ?: 0L
+    }
+
+    fun getExpenseFor(year: Int, month: Int): Long {
+        return getSummaryForYear(year)?.byMonth?.find { it.month == month }?.expense ?: 0L
+    }
 
     fun getExpenseByCategoryFor(year: Int, month: Int): List<Pair<String, Long>> {
+        // summary API는 연간 카테고리만 제공하므로, 월별은 entries에서 계산
         return getEntriesFor(year, month)
             .filter { it.entryType == "EXPENSE" && it.categoryName != null }
             .groupBy { it.categoryName!! }
@@ -526,32 +545,32 @@ class BookEntryViewModel @Inject constructor(
         }
     }
 
-    // ── 연간 집계 ──
-
-    private fun getEntriesForYear(year: Int): List<BookEntryResponse> {
+    private fun getEntriesFor(year: Int, month: Int): List<BookEntryResponse> {
         return _entries.value.filter {
-            try { java.time.LocalDate.parse(it.entryDate).year == year }
-            catch (_: Exception) { false }
+            try {
+                val date = java.time.LocalDate.parse(it.entryDate)
+                date.year == year && date.monthValue == month
+            } catch (_: Exception) { false }
         }
     }
 
-    fun getAnnualIncome(year: Int): Long = getEntriesForYear(year).filter { it.entryType == "INCOME" }.sumOf { it.incomeAmount }
-    fun getAnnualExpense(year: Int): Long = getEntriesForYear(year).filter { it.entryType == "EXPENSE" }.sumOf { it.expenseAmount }
+    // ── 연간 집계 (summary API 기반) ──
+
+    fun getAnnualIncome(year: Int): Long = getSummaryForYear(year)?.totalIncome ?: 0L
+    fun getAnnualExpense(year: Int): Long = getSummaryForYear(year)?.totalExpense ?: 0L
 
     fun getAnnualExpenseByCategory(year: Int): List<Pair<String, Long>> {
-        return getEntriesForYear(year)
-            .filter { it.entryType == "EXPENSE" && it.categoryName != null }
-            .groupBy { it.categoryName!! }
-            .map { (name, entries) -> name to entries.sumOf { it.expenseAmount } }
-            .sortedByDescending { it.second }
+        return getSummaryForYear(year)?.byCategory
+            ?.map { it.name to it.amount }
+            ?.sortedByDescending { it.second }
+            ?: emptyList()
     }
 
     fun getAnnualIncomeByMerchant(year: Int): List<Pair<String, Long>> {
-        return getEntriesForYear(year)
-            .filter { it.entryType == "INCOME" }
-            .groupBy { it.merchantName ?: it.description ?: "기타" }
-            .map { (name, entries) -> name to entries.sumOf { it.incomeAmount } }
-            .sortedByDescending { it.second }
+        return getSummaryForYear(year)?.byMerchant
+            ?.map { it.merchantName to it.totalAmount }
+            ?.sortedByDescending { it.second }
+            ?: emptyList()
     }
 
     fun getAnnualMonthlyTrend(year: Int): List<Triple<String, Long, Long>> {
