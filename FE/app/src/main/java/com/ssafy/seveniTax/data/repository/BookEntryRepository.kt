@@ -6,6 +6,7 @@ import com.ssafy.seveniTax.data.model.common.PageResponse
 import retrofit2.Response
 
 interface BookEntryRepository {
+    suspend fun getSummary(year: Int): Response<ApiResponse<BookEntrySummaryResponse>>
     suspend fun createEntry(body: BookEntryRequest): Response<ApiResponse<BookEntryResponse>>
     suspend fun getEntries(
         confirmed: Boolean? = null,

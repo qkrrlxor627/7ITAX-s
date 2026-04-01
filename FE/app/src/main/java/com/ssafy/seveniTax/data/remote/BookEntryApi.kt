@@ -26,6 +26,9 @@ interface BookEntryApi {
         @Query("sort") sort: String? = null
     ): Response<ApiResponse<PageResponse<BookEntryResponse>>>
 
+    @GET("book-entries/summary")
+    suspend fun getSummary(@Query("year") year: Int): Response<ApiResponse<BookEntrySummaryResponse>>
+
     @GET("book-entries/{entryId}")
     suspend fun getEntry(@Path("entryId") entryId: Long): Response<ApiResponse<BookEntryResponse>>
 
@@ -40,6 +43,9 @@ interface BookEntryApi {
         @Path("entryId") entryId: Long,
         @Body body: CategoryUpdateRequest
     ): Response<ApiResponse<BookEntryResponse>>
+
+    @GET("book-entries/by-payment/{paymentId}")
+    suspend fun getEntryByPaymentId(@Path("paymentId") paymentId: Long): Response<ApiResponse<BookEntryResponse>>
 
     @PATCH("book-entries/{entryId}/note")
     suspend fun updateNote(

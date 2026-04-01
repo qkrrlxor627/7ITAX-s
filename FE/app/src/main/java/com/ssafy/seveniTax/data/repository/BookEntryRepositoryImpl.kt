@@ -10,6 +10,7 @@ import javax.inject.Inject
 class BookEntryRepositoryImpl @Inject constructor(
     private val api: BookEntryApi
 ) : BookEntryRepository {
+    override suspend fun getSummary(year: Int) = api.getSummary(year)
     override suspend fun createEntry(body: BookEntryRequest) = api.createEntry(body)
     override suspend fun getEntries(
         confirmed: Boolean?,

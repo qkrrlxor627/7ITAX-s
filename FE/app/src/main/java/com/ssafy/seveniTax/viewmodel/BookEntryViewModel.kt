@@ -3,6 +3,7 @@ package com.ssafy.seveniTax.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ssafy.seveniTax.data.model.book.BookEntryResponse
+import com.ssafy.seveniTax.data.model.book.BookEntrySummaryResponse
 import com.ssafy.seveniTax.data.repository.BookEntryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import android.util.Log
@@ -32,6 +33,9 @@ class BookEntryViewModel @Inject constructor(
 
     private val _unconfirmedCount = MutableStateFlow(0)
     val unconfirmedCount: StateFlow<Int> = _unconfirmedCount.asStateFlow()
+
+    private val _summary = MutableStateFlow<BookEntrySummaryResponse?>(null)
+    val summary: StateFlow<BookEntrySummaryResponse?> = _summary.asStateFlow()
 
     private val _selectedYear = MutableStateFlow(java.time.LocalDate.now().year)
     val selectedYear: StateFlow<Int> = _selectedYear.asStateFlow()
@@ -69,6 +73,24 @@ class BookEntryViewModel @Inject constructor(
 
     init {
         loadEntries()
+        loadSummary()
+    }
+
+    fun loadSummary(year: Int = java.time.LocalDate.now().year) {
+        viewModelScope.launch {
+            try {
+                val response = bookEntryRepository.getSummary(year)
+                val body = response.body()
+                if (response.isSuccessful && body?.status == "success" && body.data != null) {
+                    _summary.value = body.data
+                    Log.d("BookEntryVM", "summary 로드 성공: income=${body.data.totalIncome} expense=${body.data.totalExpense}")
+                } else {
+                    Log.e("BookEntryVM", "summary 실패: ${body?.message}")
+                }
+            } catch (e: Exception) {
+                Log.e("BookEntryVM", "summary 에러: ${e.message}", e)
+            }
+        }
     }
 
     private fun loadMockEntries() {

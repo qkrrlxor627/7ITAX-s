@@ -56,24 +56,22 @@ fun HomeScreen(
     viewModel: MainViewModel = hiltViewModel(),
     onNotificationClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
+    onQrPaymentClick: (() -> Unit)? = null,
     notificationCount: Int = 0
 ) {
     val userName = viewModel.getUserName().ifBlank { "사용자" }
 
     // 장부 데이터
     val bookVM: com.ssafy.seveniTax.viewmodel.BookEntryViewModel = hiltViewModel()
-    val entries by bookVM.entries.collectAsState()
     val unclassifiedCount by bookVM.unconfirmedCount.collectAsState()
-    LaunchedEffect(Unit) { bookVM.loadUnconfirmedCount(); bookVM.loadEntries() }
+    val summary by bookVM.summary.collectAsState()
+    LaunchedEffect(Unit) { bookVM.loadUnconfirmedCount(); bookVM.loadSummary() }
 
     val now = java.time.LocalDate.now()
-    val monthEntries = entries.filter {
-        try { val d = java.time.LocalDate.parse(it.entryDate); d.year == now.year && d.monthValue == now.monthValue }
-        catch (_: Exception) { false }
-    }
     val fmt = java.text.NumberFormat.getNumberInstance(java.util.Locale.KOREA)
-    val totalIncome = monthEntries.filter { it.entryType == "INCOME" }.sumOf { it.incomeAmount }
-    val totalExpense = monthEntries.filter { it.entryType == "EXPENSE" }.sumOf { it.expenseAmount }
+    val currentMonthSummary = summary?.byMonth?.find { it.month == now.monthValue }
+    val totalIncome = currentMonthSummary?.income ?: 0L
+    val totalExpense = currentMonthSummary?.expense ?: 0L
 
     // 세금 일정
     val taxVM: com.ssafy.seveniTax.viewmodel.TaxCalendarViewModel = hiltViewModel()
@@ -82,12 +80,8 @@ fun HomeScreen(
     val nearest = upcoming.firstOrNull()
 
     // 세율 구간 계산
-    val yearIncome = entries.filter {
-        try { java.time.LocalDate.parse(it.entryDate).year == now.year } catch (_: Exception) { false }
-    }.filter { it.entryType == "INCOME" }.sumOf { it.incomeAmount }
-    val yearExpense = entries.filter {
-        try { java.time.LocalDate.parse(it.entryDate).year == now.year } catch (_: Exception) { false }
-    }.filter { it.entryType == "EXPENSE" }.sumOf { it.expenseAmount }
+    val yearIncome = summary?.totalIncome ?: 0L
+    val yearExpense = summary?.totalExpense ?: 0L
     val taxableIncome = (yearIncome - yearExpense).coerceAtLeast(0)
 
     val actions = listOf(
@@ -164,7 +158,13 @@ fun HomeScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 row.forEach { item ->
                                     Card(
-                                        Modifier.weight(1f).aspectRatio(1f).clickable { navController.navigate(item.route) },
+                                        Modifier.weight(1f).aspectRatio(1f).clickable {
+                                            if (item.route == Route.QrPayment.path && onQrPaymentClick != null) {
+                                                onQrPaymentClick()
+                                            } else {
+                                                navController.navigate(item.route)
+                                            }
+                                        },
                                         shape = RoundedCornerShape(15.dp),
                                         colors = CardDefaults.cardColors(containerColor = Color.White),
                                         elevation = CardDefaults.cardElevation(8.dp)
