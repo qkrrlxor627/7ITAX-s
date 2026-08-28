@@ -71,6 +71,36 @@ cd BE && ./gradlew bootRun
 Android Studio에서 FE/ 프로젝트 열기 → Run
 ```
 
+### Firebase 설정 (Android)
+
+`FE/app/google-services.json` 은 저장소에 포함되지 않습니다. 빌드 시
+`google-services.json.template` 과 아래 값으로 자동 생성됩니다.
+
+| 변수 | 설명 |
+| --- | --- |
+| `FIREBASE_API_KEY` | Firebase Android API 키 |
+| `FIREBASE_PROJECT_NUMBER` | 프로젝트 번호 |
+| `FIREBASE_PROJECT_ID` | 프로젝트 ID |
+| `FIREBASE_APP_ID` | Android 앱 ID (`1:<번호>:android:<해시>`) |
+| `FIREBASE_STORAGE_BUCKET` | 스토리지 버킷 |
+
+값은 Firebase 콘솔 → 프로젝트 설정 → 내 앱에서 확인할 수 있습니다.
+환경변수로 넘기거나, 로컬 개발 시에는 `FE/local.properties` 에 적어두면 됩니다.
+
+```properties
+# FE/local.properties (git 추적 대상 아님)
+FIREBASE_API_KEY=...
+FIREBASE_PROJECT_NUMBER=...
+FIREBASE_PROJECT_ID=...
+FIREBASE_APP_ID=...
+FIREBASE_STORAGE_BUCKET=...
+```
+
+```bash
+# CI 등 환경변수로 주입하는 경우
+cd FE && FIREBASE_API_KEY=... FIREBASE_PROJECT_ID=... ./gradlew assembleDebug
+```
+
 ### 운영 배포
 
 Jenkins Pipeline으로 자동 빌드/배포됩니다. 상세 내용은 [포팅 매뉴얼](exec/포팅_매뉴얼.md)을 참고하세요.

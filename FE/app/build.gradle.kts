@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -44,6 +46,61 @@ android {
 
 kotlin {
     jvmToolchain(21)
+}
+
+// ---------------------------------------------------------------------------
+// Firebase 설정 주입
+//
+// google-services 플러그인은 app/google-services.json 파일을 직접 파싱하므로
+// API 키를 환경변수로 바로 넘길 수 없다. 대신 빌드 직전에 템플릿
+// (google-services.json.template) + 환경변수로 해당 파일을 생성한다.
+// 따라서 google-services.json 은 저장소에 커밋되지 않는다(.gitignore).
+//
+// 필요한 값 (환경변수 또는 FE/local.properties):
+//   FIREBASE_API_KEY, FIREBASE_PROJECT_NUMBER, FIREBASE_PROJECT_ID,
+//   FIREBASE_APP_ID, FIREBASE_STORAGE_BUCKET
+// ---------------------------------------------------------------------------
+fun firebaseProp(key: String): String {
+    System.getenv(key)?.takeIf { it.isNotBlank() }?.let { return it }
+
+    val localProperties = rootProject.file("local.properties")
+    if (localProperties.exists()) {
+        val props = Properties()
+        localProperties.inputStream().use { props.load(it) }
+        props.getProperty(key)?.takeIf { it.isNotBlank() }?.let { return it }
+    }
+
+    throw GradleException(
+        "$key 가 설정되지 않았습니다. 환경변수로 넘기거나 FE/local.properties 에 추가하세요."
+    )
+}
+
+val generateGoogleServicesJson by tasks.registering {
+    val template = file("google-services.json.template")
+    val output = file("google-services.json")
+
+    inputs.file(template)
+    outputs.file(output)
+    outputs.upToDateWhen { false } // 환경변수가 바뀌면 항상 다시 생성
+
+    doLast {
+        output.writeText(
+            template.readText()
+                .replace("__FIREBASE_PROJECT_NUMBER__", firebaseProp("FIREBASE_PROJECT_NUMBER"))
+                .replace("__FIREBASE_PROJECT_ID__", firebaseProp("FIREBASE_PROJECT_ID"))
+                .replace("__FIREBASE_STORAGE_BUCKET__", firebaseProp("FIREBASE_STORAGE_BUCKET"))
+                .replace("__FIREBASE_APP_ID__", firebaseProp("FIREBASE_APP_ID"))
+                .replace("__FIREBASE_API_KEY__", firebaseProp("FIREBASE_API_KEY"))
+        )
+        logger.lifecycle("google-services.json 생성 완료: ${output.path}")
+    }
+}
+
+tasks.named("preBuild") { dependsOn(generateGoogleServicesJson) }
+
+// google-services 플러그인 태스크보다 반드시 먼저 실행되도록 명시적으로 연결
+tasks.matching { it.name.matches(Regex("process.*GoogleServices")) }.configureEach {
+    dependsOn(generateGoogleServicesJson)
 }
 
 dependencies {

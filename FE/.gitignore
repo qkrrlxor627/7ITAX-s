@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase 설정 (템플릿 + 환경변수로 빌드 시 생성)
+/app/google-services.json
